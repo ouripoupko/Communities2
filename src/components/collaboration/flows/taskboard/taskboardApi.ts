@@ -39,7 +39,7 @@ const ZERO = '0x0000000000000000000000000000000000000000';
 
 export async function loadTasks(contractId: string): Promise<Task[]> {
   const result = await readSilently(contractId, 'getTasks') as {
-    id: string; title: string; description: string; createdBy: string; owner: string; status: number; createdAt: number;
+    id: string; title: string; description: string; createdBy: string; owner: string; status: string; createdAt: string;
   }[];
   return result.map((t) => ({
     id: t.id,

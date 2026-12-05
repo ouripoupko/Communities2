@@ -1,6 +1,16 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import Logo from './Logo';
 import styles from './PageHeader.module.scss';
+
+// The logo, on every page's header: it leads home (the user's identity).
+// On a phone, the mark alone.
+const homeLink = (
+  <Link to="/" className={styles.logoLink} aria-label="Communities: home">
+    <Logo height="2.25rem" markOnlyBelow="640px" />
+  </Link>
+);
 
 export interface ActionButton {
   icon: React.ComponentType<{ size?: number }>;
@@ -40,6 +50,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({
     return (
       <div className={styles.header}>
         <div className={`${styles.headerLeft} ${styles.singleRowLayout}`}>
+          {homeLink}
           {showBackButton && onBackClick && (
             <button onClick={onBackClick} className={styles.backButton}>
               <ArrowLeft size={16} />
@@ -76,12 +87,15 @@ const PageHeader: React.FC<PageHeaderProps> = ({
   return (
     <div className={styles.header}>
       <div className={styles.headerTop}>
-        {showBackButton && onBackClick && (
-          <button onClick={onBackClick} className={styles.backButton}>
-            <ArrowLeft size={16} />
-            {backButtonText}
-          </button>
-        )}
+        <div className={styles.topLeft}>
+          {homeLink}
+          {showBackButton && onBackClick && (
+            <button onClick={onBackClick} className={styles.backButton}>
+              <ArrowLeft size={16} />
+              {backButtonText}
+            </button>
+          )}
+        </div>
         {actionButtons.length > 0 && (
           <div className={styles.headerActions}>
             {actionButtons.map((button, index) => (

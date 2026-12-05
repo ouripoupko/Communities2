@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/useAuth';
 import { openApp } from '../services/ibc';
 import { Server, ArrowRight } from 'lucide-react';
+import Logo from '../components/Logo';
 import styles from './LoginPage.module.scss';
 
 // If we land here with a stored node URL, the app was disconnected from
@@ -93,8 +94,8 @@ const LoginPage: React.FC = () => {
     <div className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <h1>Decentralized Self-Sovereignty Tool</h1>
-          <p>Connect to your decentralized identity</p>
+          <h1><Logo height="4.5rem" className={styles.logo} /></h1>
+          <p>Decentralized self-governance. Connect to your decentralized identity</p>
         </div>
 
         <div className={styles.form}>

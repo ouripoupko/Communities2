@@ -67,7 +67,7 @@ Existing platforms for coordination all fall short in one way or another:
 
 ## Technical Overview
 
-The frontend is a **React 19 / TypeScript** single-page application built with Vite. State is managed via Redux Toolkit. Smart contracts are written in **Solidity** and run on the members' **ibc-go** nodes, each contract with its own state, replicated among the nodes of its partners. The app talks to the user's node through the `@ouripoupko/ibc` client library, and never holds the user's keys: the node asks the user, with their passkey, to approve what the app may not do by itself.
+The frontend is a **React 19 / TypeScript** single-page application built with Vite. State is managed via Redux Toolkit. Smart contracts are written in **Solidity** and run on the members' **ibc-go** nodes, each contract with its own state, replicated among the nodes of its partners. The app talks to the user's node through the `@ouripoupko/ibc` client library, and never holds the user's keys: when connecting, the user trusts the app with all its contracts in one approval (a passkey prompt on their node), and the node then acts for the app without asking again.
 
 **Stack:**
 - React 19, TypeScript, Vite

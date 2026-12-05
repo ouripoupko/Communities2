@@ -30,7 +30,7 @@ export interface FlowRef {
 
 export async function getFlows(collaborationId: string): Promise<FlowRef[]> {
   const result = await readSilently(collaborationId, 'getFlows') as {
-    id: string; flowType: string; title: string; node: string; agent: string; parent: string; position: number; binned: boolean;
+    id: string; flowType: string; title: string; node: string; agent: string; parent: string; position: string; binned: boolean;
   }[];
   return result.map((f) => ({
     id: f.id, type: f.flowType, title: f.title, node: f.node, agent: f.agent,

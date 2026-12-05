@@ -1,5 +1,5 @@
 import { Ibc } from '@ouripoupko/ibc';
-import { getApp, readSilently, write, deploy } from '../ibc';
+import { readSilently, write, deploy, setPublic } from '../ibc';
 import type { IProfile } from '../interfaces';
 import { sourceOf } from './sources';
 
@@ -7,16 +7,17 @@ import { sourceOf } from './sources';
 export const PROFILE_CONTRACT_NAME = 'communities-profile';
 
 /**
- * Deploys the user's profile contract, proposing to make it public so that
- * others can read it. The user approves (and decides) on their node.
+ * Deploys the user's profile contract, public so that others can read it:
+ * silently if the user trusts the app with it, and otherwise the user
+ * approves (and decides) on their node.
  */
 export async function deployProfile(): Promise<string> {
   return await deploy({ source: sourceOf('Profile.sol'), name: PROFILE_CONTRACT_NAME, public: true });
 }
 
-/** Asks the user to let anyone read their profile. Opens the node's approval page. */
+/** Lets anyone read the user's profile: silently if they let the app, otherwise on the node's approval page. */
 export async function makeProfilePublic(contractId: string): Promise<void> {
-  await getApp().permit(contractId, { public: true });
+  await setPublic(contractId, true);
 }
 
 export async function getProfile(contractId: string): Promise<IProfile> {

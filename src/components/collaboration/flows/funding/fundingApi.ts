@@ -77,7 +77,7 @@ export const fundingConstructor = (config: Record<string, unknown>, context: { c
 });
 
 export async function loadFundConfig(contractId: string): Promise<{ config: FundConfig; communityId: string }> {
-  const f = await readSilently(contractId, 'getFund') as { name: string; description: string; goal: number | string; communityId: string };
+  const f = await readSilently(contractId, 'getFund') as { name: string; description: string; goal: string; communityId: string };
   const goal = fromUnits(f.goal);
   return { config: { name: f.name, description: f.description, goal: goal > 0 ? goal : null }, communityId: f.communityId };
 }
@@ -106,7 +106,7 @@ export async function contribute(info: CommunityInfo, amount: number): Promise<v
 export async function loadBudget(contractId: string): Promise<BudgetState> {
   const [items, allocations] = await Promise.all([
     readSilently(contractId, 'getItems') as Promise<{ id: string; name: string; createdBy: string }[]>,
-    readSilently(contractId, 'getAllocations') as Promise<{ participant: string; itemIds: string[]; points: (number | string)[] }[]>,
+    readSilently(contractId, 'getAllocations') as Promise<{ participant: string; itemIds: string[]; points: string[] }[]>,
   ]);
   return {
     items: items.map((i) => ({ id: i.id, name: i.name, createdBy: i.createdBy })),

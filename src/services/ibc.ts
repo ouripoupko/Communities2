@@ -1,22 +1,27 @@
 // The connection to the user's ibc node. The app never holds the user's
-// keys: IbcApp gives it a browser key of its own, and the node's approval
-// page asks the user (with their passkey) for everything the app may not do
-// silently.
+// keys: IbcApp gives it a browser key of its own. When connecting, the user
+// trusts the app with every contract source it uses (APP_SOURCES), in one
+// approval on the node's page; then the node signs the app's deploys, joins
+// and calls silently. The approval page still asks for anything the user
+// did not allow (functions they unticked, a source they did not trust).
 import { IbcApp, IbcError, needsApproval } from '@ouripoupko/ibc';
 import { eventStreamService } from './eventStream';
 import type { BlockchainEvent } from './eventStream';
 import { trace } from './trace';
 
-export type { IbcApp, IbcEvent, ContractSummary, Sources } from '@ouripoupko/ibc';
+export type { IbcApp, IbcEvent, ContractSummary, Sources, TrustSource } from '@ouripoupko/ibc';
 import type { Sources } from '@ouripoupko/ibc';
 
 let current: IbcApp | null = null;
+
+/** The app's name, which the node's approval page shows the user next to the app's site. */
+export const APP_NAME = 'Communities';
 
 /** Opens the app's connection to the node at nodeUrl. */
 export async function openApp(nodeUrl: string): Promise<IbcApp> {
   const node = new URL(nodeUrl).origin;
   if (current?.node === node) return current;
-  current = await IbcApp.open(node);
+  current = await IbcApp.open(node, { name: APP_NAME });
   return current;
 }
 
@@ -75,7 +80,11 @@ export async function write(
   return await getApp().write(contract, method, values, { at });
 }
 
-/** Deploys a contract on the user's node; the node's approval page asks first. Call it from a click. */
+/**
+ * Deploys a contract on the user's node: silently if the user trusts the app
+ * with its source, and otherwise the node's approval page asks, so call it
+ * from a click.
+ */
 export async function deploy(input: Parameters<IbcApp['deploy']>[0]): Promise<string> {
   trace('deploy', input.name, input.constructor);
   return await getApp().deploy(input);
@@ -96,6 +105,16 @@ export const isSessionGone = (error: unknown): boolean =>
 /** Asks the user to let the app access a contract they have. Call it from a click. */
 export async function allowAccess(contract: string): Promise<void> {
   await getApp().permit(contract);
+}
+
+/**
+ * Makes the user's copy of a contract public, or private again: silently if
+ * the user lets the app (the profile's trust asks for it), and otherwise on
+ * the node's approval page, so call it from a click.
+ */
+export async function setPublic(contract: string, isPublic: boolean): Promise<boolean> {
+  trace('setPublic', contract, isPublic);
+  return await getApp().setPublic(contract, isPublic);
 }
 
 /**
@@ -142,10 +161,11 @@ export interface JoinOptions {
 /**
  * Joins a contract through a member's node, as a partner (the user's node
  * keeps a copy and takes part in consensus) or as a guest (it uses the
- * member's copy). The user approves on their node, in one approval, the join
- * (of the source, which the members check) and this app's permissions for
- * that source; so call it from a click. Resolves with the outcome, which the
- * node reports as a join_contract event.
+ * member's copy). The join names the source's hash, which the members check.
+ * Silent if the user trusts the app with the source; otherwise the user
+ * approves on their node the join and this app's permissions for that
+ * source, so call it from a click. Resolves with the outcome, which the node
+ * reports as a join_contract event.
  */
 export async function joinAndWait(
   contract: string,

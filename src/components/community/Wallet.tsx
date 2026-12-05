@@ -49,7 +49,8 @@ const Wallet: React.FC<WalletProps> = ({ communityId }) => {
     navigate(`/community/${communityId}/policy/${policy.id}`);
   };
 
-  if (membersLoading[communityId] === true) {
+  // Only the first load blanks the tab: a reload keeps it (and any open dialog) in place.
+  if (membersLoading[communityId] === true && !communityMembers[communityId]) {
     return (
       <div className={styles.container}>
         <div className={styles.header}>

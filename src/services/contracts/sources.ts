@@ -1,4 +1,4 @@
-import type { Sources } from '../ibc';
+import type { Sources, TrustSource } from '../ibc';
 
 // The contracts' Solidity sources, as ibc takes them: files by path. Most
 // contracts are one file; the community is the files of contracts/community/,
@@ -29,3 +29,17 @@ export const communitySource: Sources = Object.fromEntries(
 
 /** The contract in the community's source that ibc deploys and joins. */
 export const COMMUNITY_CONTRACT = 'Community';
+
+/**
+ * Every contract source the app uses, for the user to trust the app with at
+ * once when connecting (IbcApp.trust): then the app deploys, joins, reads
+ * and calls them without asking again. The profile also asks to be made
+ * public, so others see the user's name.
+ */
+export const APP_SOURCES: TrustSource[] = [
+  { source: communitySource, contract: COMMUNITY_CONTRACT },
+  ...Object.entries(singleFiles).map(([path, text]): TrustSource => {
+    const file = fileName(path);
+    return { source: { [file]: text }, ...(file === 'Profile.sol' ? { public: true } : {}) };
+  }),
+];

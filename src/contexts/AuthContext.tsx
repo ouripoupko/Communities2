@@ -5,6 +5,7 @@ import { setCurrentUser, clearUser, fetchContracts } from '../store/slices/userS
 import type { AppDispatch, RootState } from '../store';
 import { eventStreamService } from '../services/eventStream';
 import { openApp, forgetApp, isSessionGone } from '../services/ibc';
+import { APP_SOURCES } from '../services/contracts/sources';
 import type { IbcApp } from '../services/ibc';
 import { AuthContext, type AuthContextType } from './useAuth';
 
@@ -100,10 +101,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, [bootUrl, restoreSession]);
 
   // Opens the node's approval page, where the user signs in with their
-  // passkey (or creates an identity). Call it from a click.
+  // passkey (or creates an identity), and trusts the app, in one click,
+  // with every contract it uses: from then on it acts without asking.
+  // Call it from a click.
   const login = async (serverUrl: string) => {
     const app = await openApp(serverUrl);
-    const agent = await app.connect();
+    const { agent } = await app.trust(APP_SOURCES);
     localStorage.setItem('user', JSON.stringify({ serverUrl }));
     await startSession(app, agent, serverUrl);
   };

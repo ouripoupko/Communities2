@@ -94,7 +94,8 @@ async function syncPasskeys(from, to) {
 /**
  * Clicks something that opens the node's approval window, and approves there:
  * creating the user's identity the first time (create: their name), signing
- * in otherwise. allow: the functions to let the app call silently (the rest are unticked).
+ * in otherwise. allow: the functions to let the app call silently (the rest
+ * are unticked); unset, the page's defaults stay.
  */
 export async function approving(user, click, options = {}) {
   const t = await clickOpening(user, click, 30000);
@@ -124,7 +125,7 @@ async function clickOpening(user, click, timeout) {
   return t;
 }
 
-async function approveIn(user, t, { create = null, allow = [], shot = null } = {}) {
+async function approveIn(user, t, { create = null, allow = null, shot = null } = {}) {
   const popup = await t.page();
   watch(popup, `${user.name}'s approval`);
   const passkey = await addAuthenticator(popup);
@@ -141,9 +142,11 @@ async function approveIn(user, t, { create = null, allow = [], shot = null } = {
     await popup.waitForSelector('#buttons:not(.hidden)', { timeout: 90000 });
     if (create) await syncPasskeys(passkey, user.passkey);
   }
+  // A trust page compiles its sources after it shows: wait until it is ready.
+  await popup.waitForSelector('#approve:not([disabled])', { timeout: 90000 });
   // allow: exactly the functions to let the app call silently, by name (the
   // page starts with every one ticked).
-  await popup.$$eval('#perm-writes input[value]', (boxes, names) => boxes.forEach((b) => {
+  if (allow) await popup.$$eval('#perm-writes input[value]', (boxes, names) => boxes.forEach((b) => {
     if (b.checked !== names.includes(b.value.slice(0, b.value.indexOf('(')))) b.click();
   }), allow);
   const title = await popup.$eval('#title', (n) => n.textContent);
