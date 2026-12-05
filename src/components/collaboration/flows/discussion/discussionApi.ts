@@ -14,7 +14,7 @@ export interface Comment {
 /** The comments to show: not deleted, and not under a deleted one. */
 export async function loadComments(contractId: string): Promise<Comment[]> {
   const result = await readSilently(contractId, 'getComments') as {
-    id: string; author: string; text: string; parent: string; timestamp: number; deleted: boolean;
+    id: string; author: string; text: string; parent: string; timestamp: string; deleted: boolean;
   }[];
   const byId = new Map(result.map((c) => [c.id, c]));
   const hidden = (id: string): boolean => {

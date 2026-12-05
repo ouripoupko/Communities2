@@ -45,9 +45,9 @@ const VOTES: (VoteValue | null)[] = [null, 'approve', 'disapprove'];
 
 export async function loadRoles(contractId: string): Promise<Role[]> {
   const result = await readSilently(contractId, 'getRoles') as {
-    id: string; name: string; description: string; createdBy: string; createdAt: number; purpose: string;
+    id: string; name: string; description: string; createdBy: string; createdAt: string; purpose: string;
     assignees: string[]; responsibilities: RoleItem[]; autonomy: RoleItem[]; authorities: RoleItem[]; boundaries: RoleItem[];
-    votes: { key: string; voter: string; value: number }[];
+    votes: { key: string; voter: string; value: string }[];
   }[];
   return result.map((r) => {
     const votes: Role['votes'] = {};

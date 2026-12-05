@@ -8,9 +8,10 @@ const bob = await newUser('Bob');
 /**
  * Adds a flow at the top level of the open collaboration (the phone's list):
  * picks its kind, then fills its setup form, title first (setup fills the
- * rest, if the form asks for more; submit names its button). Deploying it
- * opens the approval window; adding it to the tree, if not silent, the
- * "Add it" banner.
+ * rest, if the form asks for more; submit names its button). The user
+ * trusted the app with the flows when logging in, so deploying it and adding
+ * it to the tree are silent (otherwise the approval window, and the "Add it"
+ * banner).
  */
 async function addFlow(user, kind, title, { setup = null, submit = 'Create', shot = null } = {}) {
   const { page } = user;
@@ -19,7 +20,7 @@ async function addFlow(user, kind, title, { setup = null, submit = 'Create', sho
   await click(page, kind, { selector: '[role=dialog] button' });
   await fill(page, '#flowTitle', title);
   if (setup) await setup(page);
-  await approving(user, () => click(page, submit, { selector: '[role=dialog] button' }));
+  await act(user, () => click(page, submit, { selector: '[role=dialog] button' }));
   if (await page.waitForSelector('button::-p-text(Add it)', { visible: true, timeout: 5000 }).catch(() => null)) {
     await act(user, () => click(page, 'Add it'));
   }
@@ -31,13 +32,17 @@ async function openFlow(page, title) {
   await click(page, title, { selector: 'button[class*=itemMain]' });
 }
 
-/** Logs a user in, creating their identity on the node, and makes their public profile. */
+/**
+ * Logs a user in, creating their identity on the node and trusting the app
+ * with every contract it uses (one approval), and makes their public profile.
+ */
 async function logIn(user, firstName, lastName, { shots = false } = {}) {
   const { page } = user;
   await page.goto(APP_URL);
   await fill(page, '#serverUrl', NODE_URL);
   if (shots) await shoot(page, 'login-screen');
-  await approving(user, () => click(page, 'Connect'), { create: firstName });
+  const title = await approving(user, () => click(page, 'Connect'), { create: firstName });
+  check(`${firstName} is asked to trust the app, by its name`, /trust the application Communities/.test(title), title);
   await sees(page, 'My Identity');
   await act(user, () => click(page, 'Create my profile'), { until: () => sees(page, 'Edit Profile') });
   await click(page, 'Edit Profile');
@@ -45,7 +50,7 @@ async function logIn(user, firstName, lastName, { shots = false } = {}) {
   await fill(page, '#lastName', lastName);
   if (shots) await shoot(page, 'profile-tab-edit-mode');
   await act(user, () => click(page, 'Save'), { until: () => sees(page, 'Edit Profile') });
-  // A profile is deployed public; an older one offers to make it public.
+  // A profile is deployed public, silently; an older one offers to make it public.
   if (await page.$('button::-p-text(Make it public)')) {
     await act(user, () => click(page, 'Make it public'), {
       until: () => page.waitForFunction(() => !document.body.innerText.includes('Make it public'), { timeout: 60000 }),
@@ -66,8 +71,9 @@ try {
     await fill(page, '#communityName', 'Garden Club');
     await fill(page, '#communityDescription', 'Neighbours growing food together.');
     await shoot(page, 'create-community-dialog');
-    await approving(alice, () => click(page, 'Create Community', { selector: '[role=dialog] button' }));
-    await sees(page, 'Garden Club');
+    // Silent: Alice trusted the app with the community when logging in.
+    check('creating the community asks nothing', !await act(alice, () => click(page, 'Create Community', { selector: '[role=dialog] button' }),
+      { until: () => sees(page, 'Garden Club') }));
     check('the community is in Alice\'s list', true);
     await shoot(page, 'communities-list-tab');
   });
@@ -92,9 +98,9 @@ try {
     await click(page, 'Join Community');
     await fill(page, '#qrData', invitation);
     await shoot(page, 'join-community-scan-tab');
-    // The join's approval: Bob reads the source, and lets the app ask for membership at once.
-    await approving(bob, () => click(page, 'Join Community', { selector: 'button[class*=joinButton]' }), { allow: ['join', 'approve'] });
-    await sees(page, 'You asked to join', 120000);
+    // Silent: Bob trusted the app with the community's source when logging in.
+    check('joining asks nothing', !await act(bob, () => click(page, 'Join Community', { selector: 'button[class*=joinButton]' }),
+      { until: () => sees(page, 'You asked to join', 120000) }));
     check('Bob is nominated, through the web of trust', true);
   });
 
@@ -154,9 +160,8 @@ try {
     await fill(page, '#initiative-title', 'Build raised beds');
     await fill(page, '#initiative-description', 'Six cedar beds by the fence, before spring.');
     await shoot(page, 'create-initiative-dialog');
-    // Deploying the collaboration: Alice lets the app add flows to it without asking.
-    await approving(alice, () => click(page, 'Start Initiative', { selector: '[role=dialog] button' }), { allow: ['addFlow'] });
-    await act(alice, () => click(page, 'List it in the community'), { until: () => sees(page, 'Six cedar beds') });
+    // Deploying the collaboration and listing it: both silent.
+    await act(alice, () => click(page, 'Start Initiative', { selector: '[role=dialog] button' }), { until: () => sees(page, 'Six cedar beds') });
     check('the initiative is listed', true);
     await shoot(page, 'collaborations-tab-list');
   });
@@ -236,14 +241,18 @@ try {
     await bob.page.bringToFront();
     await click(page, 'Collaborations');
     await click(page, 'Build raised beds', { selector: 'h3' });
-    await approving(bob, () => click(page, 'Join', { selector: 'button.edit-button' }));
-    await sees(page, 'Lumber fund');
+    await act(bob, () => click(page, 'Join', { selector: 'button.edit-button' }), { until: () => sees(page, 'Lumber fund') });
     await openFlow(page, 'Lumber fund');
-    await approving(bob, () => click(page, 'Join', { selector: 'button.edit-button' }));
+    await act(bob, () => click(page, 'Join', { selector: 'button.edit-button' }));
     await fill(page, 'input[placeholder="Amount in credits"]', 10);
     await act(bob, () => click(page, 'Contribute'), { until: () => sees(page, 'Your contribution') });
     check('Bob contributed: the fund has 50, from 2 contributors', await sees(page, '50'));
     await alice.page.bringToFront();
+  });
+
+  await step('One click: trusting the app was the only approval', async () => {
+    check('Alice approved once', alice.popups.size === 1, `${alice.popups.size} approval windows`);
+    check('Bob approved once', bob.popups.size === 1, `${bob.popups.size} approval windows`);
   });
 } catch {
   // a failed step stops the test: what follows needs it

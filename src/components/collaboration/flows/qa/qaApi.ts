@@ -25,14 +25,14 @@ export interface Answer {
 
 export async function loadQuestions(contractId: string): Promise<Question[]> {
   const result = await readSilently(contractId, 'getQuestions') as {
-    id: string; text: string; createdBy: string; createdAt: number;
+    id: string; text: string; createdBy: string; createdAt: string;
   }[];
   return result.map((q) => ({ id: q.id, text: q.text, createdBy: q.createdBy, createdAt: Number(q.createdAt) * 1000 }));
 }
 
 export async function loadAnswers(contractId: string): Promise<Answer[]> {
   const result = await readSilently(contractId, 'getAnswers') as {
-    id: string; questionId: string; text: string; createdBy: string; createdAt: number; approvals: string[]; disapprovals: string[];
+    id: string; questionId: string; text: string; createdBy: string; createdAt: string; approvals: string[]; disapprovals: string[];
   }[];
   return result.map((a) => ({
     id: a.id,

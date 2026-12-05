@@ -30,7 +30,7 @@ export interface SchedulingState {
 // it, sets the range; each participant (whoever signs) selects slots.
 // ---------------------------------------------------------------------------
 
-type RawRange = Omit<RangeConfig, 'organizerId'> & { organizer: string };
+type RawRange = Omit<RangeConfig, 'organizerId' | 'slotMinutes'> & { organizer: string; slotMinutes: string };
 
 /** The deploy's constructor arguments, from the setup dialog. */
 export const schedulingConstructor = (config: Record<string, unknown>) => rangeValues(config as Omit<RangeConfig, 'organizerId'>);
@@ -48,7 +48,7 @@ const rangeValues = (fields: Omit<RangeConfig, 'organizerId'>) => ({
 export async function loadSchedulingState(contractId: string): Promise<SchedulingState> {
   const [range, rawSelections] = await Promise.all([
     readSilently(contractId, 'getRange') as Promise<RawRange>,
-    readSilently(contractId, 'getSelections') as Promise<{ participant: string; slots: number[] }[]>,
+    readSilently(contractId, 'getSelections') as Promise<{ participant: string; slots: string[] }[]>,
   ]);
   const config: RangeConfig = {
     title: range.title,

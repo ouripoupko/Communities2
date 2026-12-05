@@ -39,7 +39,7 @@ export async function loadOptions(contractId: string): Promise<ScoringOption[]> 
 }
 
 export async function loadAllScores(contractId: string): Promise<ParticipantScores[]> {
-  const result = await readSilently(contractId, 'getScores') as { participant: string; optionIds: string[]; values: number[] }[];
+  const result = await readSilently(contractId, 'getScores') as { participant: string; optionIds: string[]; values: string[] }[];
   return result.map((s) => ({
     participantId: s.participant,
     scores: Object.fromEntries(s.optionIds.map((id, i) => [id, Number(s.values[i])])),

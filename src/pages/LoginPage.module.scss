@@ -23,10 +23,9 @@
       margin-bottom: $spacing-2xl;
 
       h1 {
-        font-size: $text-3xl;
-        font-weight: $font-bold;
-        color: var(--color-text-primary);
-        margin-bottom: $spacing-sm;
+        margin: 0 0 $spacing-lg;
+        display: flex;
+        justify-content: center;
       }
 
       p {

@@ -41,8 +41,9 @@ const Collaborations: React.FC<CollaborationsProps> = ({ communityId }) => {
   const [filter, setFilter] = useState<FilterType>('all');
   // The kind being created, while its dialog is open.
   const [creating, setCreating] = useState<CollaborationKind | null>(null);
-  // A collaboration deployed, but not listed in the community yet: listing
-  // it needs another approval, from its own click.
+  // A collaboration deployed, but not listed in the community yet (the user
+  // did not let the app list it silently): listing it needs another
+  // approval, from its own click.
   const [unlisted, setUnlisted] = useState<{ id: string; type: CollaborationType; fields: CollaborationFields } | null>(null);
   const [isListing, setIsListing] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
@@ -52,7 +53,8 @@ const Collaborations: React.FC<CollaborationsProps> = ({ communityId }) => {
     dispatch(fetchCollaborations({ contractId: communityId }));
   }, [communityId, serverUrl, publicKey, dispatch]);
 
-  // Deploying opens the node's approval page: it starts from the dialog's
+  // Deploying is silent if the user trusts the app with the source, and
+  // otherwise opens the node's approval page: it starts from the dialog's
   // button. Listing it in the community is silent if the user let the app
   // call addCollaboration; otherwise it waits for the banner's button.
   const handleSubmit = async (fields: CollaborationFields) => {
@@ -91,7 +93,8 @@ const Collaborations: React.FC<CollaborationsProps> = ({ communityId }) => {
     navigate(collaborationPath(item), { state: { listed: item, communityId } });
   };
 
-  if (membersLoading[communityId] === true) {
+  // Only the first load blanks the tab: a reload keeps it (and any open dialog) in place.
+  if (membersLoading[communityId] === true && !communityMembers[communityId]) {
     return (
       <div className={styles.container}>
         <div className={styles.loadingState}>

@@ -102,10 +102,10 @@ export const documentConstructor = (_config: Record<string, unknown>, context: {
 export async function loadDocument(contractId: string): Promise<DocumentState> {
   const [rawElements, rawProposals] = await Promise.all([
     readSilently(contractId, 'getElements') as Promise<{
-      id: string; elementType: number; text: string; owner: string; parent: string; order: number;
+      id: string; elementType: string; text: string; owner: string; parent: string; order: string;
     }[]>,
     readSilently(contractId, 'getProposals') as Promise<{
-      id: string; targetId: string; kind: number; proposedText: string; proposer: string; supporters: string[]; rejecters: string[];
+      id: string; targetId: string; kind: string; proposedText: string; proposer: string; supporters: string[]; rejecters: string[];
     }[]>,
   ]);
   const elements: DocElement[] = rawElements.map((e) => ({

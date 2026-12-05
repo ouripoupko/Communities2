@@ -99,8 +99,10 @@ export async function joinCommunity(
 }
 
 export async function getProperties(contractId: string): Promise<CommunityProperties> {
-  const result = await readSilently(contractId, 'getProperties') as CommunityProperties;
-  return { ...result, initialBalance: fromUnits(result.initialBalance) };
+  // Integers come as decimal strings.
+  const result = await readSilently(contractId, 'getProperties') as Omit<CommunityProperties, 'createdAt' | 'initialBalance'>
+    & { createdAt: string; initialBalance: string };
+  return { ...result, createdAt: Number(result.createdAt), initialBalance: fromUnits(result.initialBalance) };
 }
 
 export async function getMembers(contractId: string): Promise<CommunityMember[]> {
@@ -166,11 +168,11 @@ export async function listCollaboration(
 
 export async function getCollaborations(contractId: string): Promise<Collaboration[]> {
   const result = await readSilently(contractId, 'getCollaborations', {}, await at(contractId, 'collaborations')) as {
-    id: string; kind: number; title: string; description: string; detail: string; node: string; creator: string; createdAt: number;
+    id: string; kind: string; title: string; description: string; detail: string; node: string; creator: string; createdAt: string;
   }[];
   return result.map((c) => ({
     id: c.id,
-    type: COLLABORATION_TYPES[c.kind],
+    type: COLLABORATION_TYPES[Number(c.kind)],
     title: c.title,
     description: c.description,
     detail: c.detail,
@@ -231,8 +233,8 @@ export function toUnits(amount: number): string {
   return String(Math.round(amount * UNIT));
 }
 
-/** The contract's millionths to units. */
-export function fromUnits(value: number | string): number {
+/** The contract's millionths (a decimal string, as the node returns integers) to units. */
+export function fromUnits(value: string): number {
   return Number(value) / UNIT;
 }
 
@@ -254,10 +256,10 @@ export function personalAccountId(agent: string): string {
 
 export async function getAccounts(contractId: string): Promise<Account[]> {
   const result = await readSilently(contractId, 'getAccounts', {}, await at(contractId, 'currency')) as {
-    id: string; kind: number; name: string; owner: string; balance: number | string;
+    id: string; kind: string; name: string; owner: string; balance: string;
   }[];
   return result.map((a) => ({
-    id: a.id, kind: a.kind === 0 ? 'personal' : 'fund', name: a.name, owner: a.owner, balance: fromUnits(a.balance),
+    id: a.id, kind: Number(a.kind) === 0 ? 'personal' : 'fund', name: a.name, owner: a.owner, balance: fromUnits(a.balance),
   }));
 }
 
@@ -283,7 +285,7 @@ export interface FundContribution {
 
 /** The payments into a fund's account, as the community records them. */
 export async function getContributions(contractId: string, fundId: string): Promise<FundContribution[]> {
-  const result = await readSilently(contractId, 'getContributions', { fundId }, await at(contractId, 'currency')) as { from: string; amount: number | string; time: number }[];
+  const result = await readSilently(contractId, 'getContributions', { fundId }, await at(contractId, 'currency')) as { from: string; amount: string; time: string }[];
   return result.map((c) => ({ from: c.from, amount: fromUnits(c.amount), time: Number(c.time) * 1000 }));
 }
 
@@ -299,7 +301,7 @@ export interface CurrencyState {
 }
 
 export async function getCurrency(contractId: string): Promise<CurrencyState> {
-  const r = await readSilently(contractId, 'getCurrency', {}, await at(contractId, 'currency')) as Record<string, number | string>;
+  const r = await readSilently(contractId, 'getCurrency', {}, await at(contractId, 'currency')) as Record<string, string>;
   const currentTick = Number(r.currentTick);
   const settledTick = Number(r.settledTick);
   return {
@@ -352,25 +354,25 @@ export interface Policy {
   myPreference: number | null;
 }
 
-type RawSide = { kind: number; account: string };
+type RawSide = { kind: number | string; account: string }; // integers are read as strings, written as numbers
 const sideFrom = (side: RawSide): IPolicySide =>
-  SIDE_KINDS[side.kind] === 'account' ? { kind: 'account', account: side.account } : { kind: SIDE_KINDS[side.kind] };
+  SIDE_KINDS[Number(side.kind)] === 'account' ? { kind: 'account', account: side.account } : { kind: SIDE_KINDS[Number(side.kind)] };
 const sideTo = (side: IPolicySide): RawSide => ({ kind: SIDE_KINDS.indexOf(side.kind), account: side.account ?? '' });
 
 export async function getPolicies(contractId: string): Promise<Policy[]> {
   const result = await readSilently(contractId, 'getPolicies', {}, await at(contractId, 'currency')) as {
-    id: number; name: string; description: string; source: RawSide; destination: RawSide; mode: number; rateType: number;
-    creator: string; selfRate: number | string; currentRate: number | string; createdAt: number; preferences: number;
-    hasMyPreference: boolean; myPreference: number | string;
+    id: string; name: string; description: string; source: RawSide; destination: RawSide; mode: string; rateType: string;
+    creator: string; selfRate: string; currentRate: string; createdAt: string; preferences: string;
+    hasMyPreference: boolean; myPreference: string;
   }[];
   return result.map((p) => ({
-    id: String(p.id),
+    id: p.id,
     name: p.name,
     description: p.description,
     source: sideFrom(p.source),
     destination: sideFrom(p.destination),
-    mode: MODES[p.mode],
-    rateType: RATE_TYPES[p.rateType],
+    mode: MODES[Number(p.mode)],
+    rateType: RATE_TYPES[Number(p.rateType)],
     creator: p.creator,
     selfRate: fromUnits(p.selfRate),
     currentRate: fromUnits(p.currentRate),

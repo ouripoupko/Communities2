@@ -53,7 +53,7 @@ const VOTES: (ConcernVote | null)[] = [null, 'support', 'reject', 'resolved'];
 
 export async function loadConcerns(contractId: string): Promise<Concern[]> {
   const result = await readSilently(contractId, 'getConcerns') as {
-    id: string; title: string; description: string; createdBy: string; createdAt: number; voters: string[]; votes: number[];
+    id: string; title: string; description: string; createdBy: string; createdAt: string; voters: string[]; votes: string[];
   }[];
   return result.map((c) => ({
     id: c.id,

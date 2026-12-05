@@ -28,7 +28,7 @@ Before diving in, a few ideas make everything else make sense:
 
 - **Your identity lives on your node, protected by a passkey.** There's no username or password. You have an identity on a **node**, a server you choose (your own, or one you trust), and you confirm who you are with a **passkey** (your phone's or computer's fingerprint, face or PIN unlock).
 - **Your data lives on the members' nodes, not on a central server.** Every community, collaboration and tool is a small program (a *contract*) kept on the nodes of the people who use it. No single company or database owns your community's information.
-- **The app asks your node, and your node asks you.** The app never holds your keys. When it needs to do something new for you (create something, join something, read a community for the first time), your node opens its **approval page**, and you approve with your passkey. Once you've approved, the app can keep doing the same kind of thing without asking again.
+- **The app asks your node, and your node asks you.** The app never holds your keys. When you connect, your node opens its **approval page** and asks whether you trust the app: one click, approved with your passkey. From then on the app creates, joins, reads and writes for you through your node without asking again. Your node still asks you (on the approval page) for anything you didn't allow there.
 
 You don't need to understand the technical details to use the app. Just know that "your node" is *where your data lives*, and "approve on your node" means *a window from your node asks you to confirm*.
 
@@ -47,7 +47,7 @@ You don't need to understand the technical details to use the app. Just know tha
 
 The login screen asks for one thing: **Your Node**, the address of your ibc node (for example `http://localhost:2611`). The app remembers nodes you've used before.
 
-Click **Connect**. Your node's approval page opens: sign in with your passkey (or create your identity there, if this is your first time on that node), and approve connecting the app.
+Click **Connect**. Your node's approval page opens: sign in with your passkey (or create your identity there, if this is your first time on that node), and click **Trust** to trust the app. This one approval lets the app work with all its contracts (your profile, communities, collaborations and flows) without asking you again. Under **More details** you can review, or untick, everything it may do; the app then asks you for what you unticked, when it needs it.
 
 - Use the node's name, not an IP address: passkeys don't work at an IP address.
 - The app stays logged in when you reload the page. If your node no longer knows the app (for example, you disconnected it on your node's page), you're back at the login screen and can connect again.
@@ -71,8 +71,7 @@ Click **Connect**. Your node's approval page opens: sign in with your passkey (o
 
 The **Profile** tab (under "My Identity") is where you choose how others see you:
 
-- The first time, click **Create my profile** and approve on your node.
-- Your profile starts **private**: other members can't see your name and photo. Click **Make it public** (and approve) to let the members of your communities see them.
+- The first time, click **Create my profile**. Your profile is **public**, so the members of your communities see your name and photo (unless you unticked that when trusting the app: then click **Make it public**, and approve on your node).
 - Set your first and last name, and a profile photo (uploaded and automatically resized). Click **Edit Profile** to make changes, then **Save**.
 - Your identity's address and your node's URL are shown read-only, with **Copy** buttons.
 
@@ -124,7 +123,7 @@ When you create a community, you choose:
   - **Open** — anyone with an invite can join instantly, no approval needed
 - **Starter policies** — an optional checkbox that sets up two ready-made monetary policies for you: a "Personal Minting" policy (issues new currency to members) and a "Demurrage" policy (gradually reclaims a share of balances). You can always add, change, or remove policies later — see [Money: Policies and Wallet](#9-money-policies-and-wallet).
 
-Click create, and approve on your node: the community is created on your node, with you as its first member. Then invite others from its **Share** tab.
+Click create: the community is created on your node, with you as its first member. Then invite others from its **Share** tab.
 
 </td>
 </tr>
@@ -158,10 +157,9 @@ Someone already in the community needs to invite you. From their side, they open
 </td>
 <td valign="top">
 
-On your side, open the **Join Community** tab (under "My Identity"), and scan their QR code, or paste the credentials text under **Manual Input**. Then click **Join Community**, and approve on your node. This one approval does everything:
+On your side, open the **Join Community** tab (under "My Identity"), and scan their QR code, or paste the credentials text under **Manual Input**. Then click **Join Community**. Since you trust the app, this does everything without asking:
 
 - Your node joins the community, through the inviting member's node.
-- You let the app work with the community from now on, without asking each time.
 - The app asks to make you a member, and opens the community's **Members** tab.
 
 **Joining as a guest.** Before clicking Join, you can tick **Join as a guest**. Your node then keeps no copy of the community, and uses the inviting member's node instead. This is lighter for your node, but you trust that member's node with what you read and do in the community. Without it, your node keeps its own copy and takes part in keeping the community's records.
@@ -252,9 +250,9 @@ You can filter the list by type, and sort it.
 </td>
 <td valign="top">
 
-Creating one asks you to approve on your node: it's kept on your node, and listed in the community. If the app couldn't list it on its own, approve listing it when asked.
+Creating one keeps it on your node, and lists it in the community. If the app couldn't list it on its own, approve listing it when asked.
 
-Click any card in the list to open it. The first time you open someone else's collaboration, click **Join** (and approve) to use it as a guest, through its creator's node. Every Initiative, Wish, and Agreement starts with nothing but a title; you build it out with **flows**.
+Click any card in the list to open it. The first time you open someone else's collaboration, click **Join** to use it as a guest, through its creator's node. Every Initiative, Wish, and Agreement starts with nothing but a title; you build it out with **flows**.
 
 </td>
 </tr>
@@ -290,9 +288,9 @@ A collaboration holds **flows**: tools for voting, scheduling, tasks, discussion
 </td>
 <td valign="top">
 
-**Adding a flow.** Click **Add flow** (on a phone, the round **+** button), or the **+** next to a flow, to add one under it. Click the kind of flow you want. Its form opens: give the flow a title (the name it has in the collaboration's list), answer anything else the kind asks, and click its button (**Create**, or **Launch Fund** for a fund). Approve on your node: the flow is kept on your node. If the app couldn't add it to the collaboration on its own, a banner says the flow is created on your node, with an **Add it** button.
+**Adding a flow.** Click **Add flow** (on a phone, the round **+** button), or the **+** next to a flow, to add one under it. Click the kind of flow you want. Its form opens: give the flow a title (the name it has in the collaboration's list), answer anything else the kind asks, and click its button (**Create**, or **Launch Fund** for a fund). The flow is kept on your node. If the app couldn't add it to the collaboration on its own, a banner says the flow is created on your node, with an **Add it** button.
 
-**Using someone else's flow.** The first time you open a flow someone else added, click **Join** (and approve) to use it as a guest, through their node.
+**Using someone else's flow.** The first time you open a flow someone else added, click **Join** to use it as a guest, through their node.
 
 </td>
 </tr>
@@ -471,7 +469,7 @@ You'll see right away whether the payment completed or failed.
 
 You never need to manually refresh the app. Whenever anyone writes a change — a payment, a vote, a new comment, an approval — everyone else's screen updates automatically within moments, because the app keeps a live link to your node. The **SSE Connected** indicator on your profile shows that this link is active (**SSE Disconnected** when it is not); if it drops, the app reconnects by itself.
 
-**Approving on your node.** When a button says **Approve on your node…**, a window from your node is waiting for you. If you don't see it, check whether your browser blocked the popup. When the app needs your permission for something it can't ask on its own, it shows a button instead (such as **Allow Access**, **Add it** or **Become a Member**): click it, and approve.
+**Approving on your node.** After you trust the app, it rarely asks. When a button says **Approve on your node…**, a window from your node is waiting for you. If you don't see it, check whether your browser blocked the popup. When the app needs your permission for something it can't ask on its own, it shows a button instead (such as **Allow Access**, **Add it** or **Become a Member**): click it, and approve.
 
 ---
 
