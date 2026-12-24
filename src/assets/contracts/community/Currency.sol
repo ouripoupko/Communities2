@@ -27,8 +27,13 @@ contract Currency is CurrencyPolicies {
         uint256 initialBalance;
     }
 
+    /// What a policy did to an account (by its number) in one settlement,
+    /// over the ticks firstTick to lastTick: once, for all of them.
+    event PolicyApplied(uint256 indexed account, uint256 indexed policy, uint64 firstTick, uint64 lastTick, int256 change);
+
     /// What a policy does in one settlement: its rate then, the first tick it
-    /// applies to, and the accounts it takes from and puts into.
+    /// applies to, the accounts it takes from and puts into, and what it
+    /// changed in each account (by index).
     struct Plan {
         uint256 rate;
         uint64 start;
@@ -37,6 +42,7 @@ contract Currency is CurrencyPolicies {
         bool burn;
         uint256[] sources;
         uint256[] destinations;
+        int256[] changes;
     }
 
     uint64 private immutable start; // when tick 0 began: the community's creation
@@ -54,7 +60,7 @@ contract Currency is CurrencyPolicies {
         }
     }
 
-    function currentTick() public view override returns (uint64) {
+    function currentTick() public view virtual override returns (uint64) {
         return (uint64(block.timestamp) - start) / TICK;
     }
 
@@ -91,6 +97,12 @@ contract Currency is CurrencyPolicies {
         for (uint256 i = 0; i < accounts.length; i++) {
             if (accounts[i].balance != balances[i]) accounts[i].balance = balances[i];
         }
+        for (uint256 p = 0; p < plans.length; p++) {
+            int256[] memory changes = plans[p].changes; // empty for a deleted policy
+            for (uint256 i = 0; i < changes.length; i++) {
+                if (changes[i] != 0) emit PolicyApplied(i + 1, p, from + 1, to, changes[i]);
+            }
+        }
         settledTick = to;
     }
 
@@ -106,12 +118,13 @@ contract Currency is CurrencyPolicies {
             plans[p].burn = policy.destination.kind == SideKind.Void;
             plans[p].sources = resolve(policy.source);
             plans[p].destinations = resolve(policy.destination);
+            plans[p].changes = new int256[](accounts.length);
         }
     }
 
     function applyTick(Plan memory plan, uint256[] memory balances) private pure {
         if (plan.mint) {
-            for (uint256 d = 0; d < plan.destinations.length; d++) balances[plan.destinations[d]] += plan.rate;
+            for (uint256 d = 0; d < plan.destinations.length; d++) credit(plan, balances, plan.destinations[d], plan.rate);
             return;
         }
         uint256 n = plan.destinations.length;
@@ -121,15 +134,25 @@ contract Currency is CurrencyPolicies {
                 ? (plan.rate < balances[i] ? plan.rate : balances[i])
                 : balances[i] * plan.rate / (100 * UNIT);
             if (plan.burn) {
-                balances[i] -= amount;
+                debit(plan, balances, i, amount);
                 continue;
             }
             if (n == 0) continue;
             uint256 share = amount / n;
             if (share == 0) continue;
-            balances[i] -= share * n;
-            for (uint256 d = 0; d < n; d++) balances[plan.destinations[d]] += share;
+            debit(plan, balances, i, share * n);
+            for (uint256 d = 0; d < n; d++) credit(plan, balances, plan.destinations[d], share);
         }
+    }
+
+    function credit(Plan memory plan, uint256[] memory balances, uint256 i, uint256 amount) private pure {
+        balances[i] += amount;
+        plan.changes[i] += int256(amount);
+    }
+
+    function debit(Plan memory plan, uint256[] memory balances, uint256 i, uint256 amount) private pure {
+        balances[i] -= amount;
+        plan.changes[i] -= int256(amount);
     }
 
     /// The indexes of the accounts a side names.

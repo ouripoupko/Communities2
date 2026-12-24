@@ -1,4 +1,4 @@
-import type { IbcApp } from './ibc';
+import type { IbcApp, Log } from './ibc';
 import { trace } from './trace';
 
 export interface BlockchainEvent {
@@ -13,6 +13,8 @@ export interface BlockchainEvent {
   // against its code ('verified', 'unchecked' or 'mismatch'), and why.
   source_check?: string;
   reason?: string;
+  // The events the contract emitted, if the transaction succeeded.
+  logs?: Log[];
 }
 
 export type EventListener = (event: BlockchainEvent) => void;

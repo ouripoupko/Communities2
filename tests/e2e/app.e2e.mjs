@@ -123,6 +123,9 @@ try {
 
   await step('Alice pays Bob from her wallet', async () => {
     const { page } = alice;
+    await bob.page.bringToFront();
+    await click(bob.page, 'Wallet');
+    check('Bob\'s history starts with his starting balance', await sees(bob.page, 'Starting balance'));
     await alice.page.bringToFront();
     await click(page, 'Wallet');
     await click(page, 'Send');
@@ -136,7 +139,12 @@ try {
       until: () => page.waitForSelector('[role=dialog]', { hidden: true, timeout: 60000 }),
     });
     check('the payment went through', await sees(page, '975'));
+    check('Alice\'s history shows the payment', await sees(page, 'To Bob Levi'));
     await shoot(page, 'wallet-tab');
+    check('Bob\'s history shows it as it arrives', await sees(bob.page, 'From Alice'));
+    for (const [who, p] of [['Alice', page], ['Bob', bob.page]]) {
+      check(`${who}'s history adds up to the balance`, !await p.evaluate(() => document.body.innerText.includes('does not add up')));
+    }
   });
 
   await step('Alice sets her preference for a policy\'s rate', async () => {

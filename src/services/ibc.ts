@@ -9,8 +9,9 @@ import { eventStreamService } from './eventStream';
 import type { BlockchainEvent } from './eventStream';
 import { trace } from './trace';
 
-export type { IbcApp, IbcEvent, ContractSummary, Sources, TrustSource } from '@ouripoupko/ibc';
-import type { Sources } from '@ouripoupko/ibc';
+export type { IbcApp, IbcEvent, ContractSummary, Sources, TrustSource, Log, LogEntry, LogFilter, LogPage } from '@ouripoupko/ibc';
+export { topic } from '@ouripoupko/ibc';
+import type { Sources, LogFilter, LogPage } from '@ouripoupko/ibc';
 
 let current: IbcApp | null = null;
 
@@ -53,6 +54,19 @@ export async function readSilently(
   const result = await ibc.read(contract, method, values, { at });
   trace('read', contract, at ?? '', method, values, '→', result);
   return result;
+}
+
+/**
+ * The events a contract emitted (get_logs), a page of them, oldest first.
+ * Like readSilently, never asks: the app's permission for the contract's
+ * source covers them.
+ */
+export async function logsSilently(contract: string, filter: LogFilter): Promise<LogPage> {
+  const ibc = getApp().ibc;
+  if (!ibc) throw new IbcError('reading this contract\'s events needs your approval on your node\'s page');
+  const page = await ibc.logs(contract, filter);
+  trace('logs', contract, filter, '→', page.logs.length, page.more ? 'more' : '');
+  return page;
 }
 
 /**

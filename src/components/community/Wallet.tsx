@@ -7,6 +7,7 @@ import { createPolicy, personalAccountId, type Policy } from '../../services/con
 import { formatAmount } from './policies/policyDisplay';
 import PolicyCard from './policies/PolicyCard';
 import BalancesStatus from './BalancesStatus';
+import TransactionHistory from './TransactionHistory';
 import SendPaymentDialog from './dialogs/SendPaymentDialog';
 import CreateCommitmentDialog, { type CreateCommitmentFormData } from './dialogs/CreateCommitmentDialog';
 import styles from './Wallet.module.scss';
@@ -19,7 +20,7 @@ const Wallet: React.FC<WalletProps> = ({ communityId }) => {
   const navigate = useNavigate();
   const { publicKey } = useAppSelector((state) => state.user);
   const { communityMembers, membersLoading } = useAppSelector((state) => state.communities);
-  const { accounts, labels, policies, currency } = useCurrency(communityId);
+  const { accounts, labels, policies, currency, loading: currencyLoading } = useCurrency(communityId);
   const allMembers: string[] = Array.isArray(communityMembers[communityId]) ? communityMembers[communityId] : [];
   const isMember = !!publicKey && allMembers.includes(publicKey);
   const myAccountId = publicKey ? personalAccountId(publicKey) : '';
@@ -78,7 +79,7 @@ const Wallet: React.FC<WalletProps> = ({ communityId }) => {
     <div className={styles.container}>
       <div className={styles.header}>
         <h2>Wallet</h2>
-        <p>Your balance and your personal commitments</p>
+        <p>Your balance, its history, and your personal commitments</p>
       </div>
 
       <BalancesStatus communityId={communityId} currency={currency} />
@@ -93,6 +94,16 @@ const Wallet: React.FC<WalletProps> = ({ communityId }) => {
           </button>
         </div>
       </div>
+
+      <TransactionHistory
+        communityId={communityId}
+        accountId={myAccountId}
+        accounts={accounts}
+        labels={labels}
+        policies={policies}
+        currency={currency}
+        currencyLoading={currencyLoading}
+      />
 
       <div className={styles.section}>
         <div className={styles.sectionHeader}>
