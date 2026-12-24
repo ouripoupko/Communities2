@@ -14,7 +14,8 @@ import {
 
 // The funding flow's contract (FundingFlow.sol) has the fund's description and
 // goal, and the budget. The money is in the community: the fund's account
-// there has this flow's id, and the community records each payment into it.
+// there has this flow's id, and the payments into it are the community's
+// Payment events to it.
 
 // ---------------------------------------------------------------------------
 // Fundraising types
@@ -84,12 +85,10 @@ export async function loadFundConfig(contractId: string): Promise<{ config: Fund
 
 /** The fund's account in the community: whether it is open, its balance, and the payments into it. */
 export async function loadFundAccount(info: CommunityInfo): Promise<{ open: boolean; balance: number; contributions: Contribution[] }> {
-  const [accounts, payments] = await Promise.all([
-    communityGetAccounts(info.communityId),
-    communityGetContributions(info.communityId, info.fundId),
-  ]);
+  const accounts = await communityGetAccounts(info.communityId);
+  const payments = await communityGetContributions(info.communityId, info.fundId, accounts);
   const account = accounts.find((a) => a.id === info.fundId);
-  const contributions = payments.map((p, i) => ({ id: String(i), participantId: p.from, amount: p.amount, timestamp: p.time }));
+  const contributions = payments.map((p) => ({ id: p.key, participantId: p.from, amount: p.amount, timestamp: p.time }));
   return { open: !!account, balance: account?.balance ?? 0, contributions };
 }
 

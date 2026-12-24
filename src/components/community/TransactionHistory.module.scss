@@ -1,0 +1,174 @@
+@use '../../styles/variables' as *;
+
+.history {
+  background-color: var(--color-surface);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-base;
+  padding: $spacing-xl;
+  margin-bottom: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+
+  h3 {
+    margin: 0;
+    color: var(--color-text-primary);
+  }
+}
+
+.filters {
+  display: flex;
+  gap: $spacing-xs;
+
+  button {
+    padding: $spacing-xs $spacing-md;
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: $radius-full;
+    font-size: $text-sm;
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--color-surface-muted);
+    }
+
+    &.active {
+      background-color: var(--color-primary);
+      border-color: var(--color-primary);
+      color: var(--color-text-inverse);
+    }
+  }
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-areas:
+    'icon title amount after'
+    'icon when amount after';
+  align-items: center;
+  column-gap: $spacing-md;
+  padding: $spacing-sm 0;
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &.pending {
+    grid-template-areas: 'icon title';
+    grid-template-columns: auto 1fr;
+    color: var(--color-text-tertiary);
+    font-style: italic;
+  }
+}
+
+.icon {
+  grid-area: icon;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+
+  &.in {
+    color: var(--color-success);
+  }
+
+  &.out {
+    color: var(--color-danger);
+  }
+
+  &.policy,
+  &.opened {
+    color: var(--color-primary);
+  }
+}
+
+.title {
+  grid-area: title;
+  color: var(--color-text-primary);
+  font-weight: $font-medium;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  grid-area: when;
+  font-size: $text-xs;
+  color: var(--color-text-tertiary);
+}
+
+.amount {
+  grid-area: amount;
+  text-align: right;
+  font-weight: $font-semibold;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+
+  &.plus {
+    color: var(--color-success);
+  }
+
+  &.minus {
+    color: var(--color-danger);
+  }
+}
+
+.after {
+  grid-area: after;
+  min-width: 5em;
+  text-align: right;
+  font-size: $text-sm;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+}
+
+.hint {
+  color: var(--color-text-tertiary);
+  font-size: $text-sm;
+}
+
+.warning {
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid var(--color-warning);
+  border-radius: $radius-md;
+  background-color: rgba(var(--color-warning-rgb), 0.1);
+  color: var(--color-text-primary);
+  font-size: $text-sm;
+}
+
+.error {
+  color: var(--color-error);
+  font-size: $text-sm;
+}
+
+.more {
+  margin-top: $spacing-md;
+  padding: $spacing-xs $spacing-md;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: $radius-md;
+  font-size: $text-sm;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+  }
+}

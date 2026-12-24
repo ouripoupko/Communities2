@@ -24,12 +24,11 @@ abstract contract CurrencyAccounts {
         uint256 balance;
     }
 
-    /// A payment into a fund's account.
-    struct Contribution {
-        address from;
-        uint256 amount;
-        uint64 time;
-    }
+    /// The history of the balances, as events (an account by its number: its
+    /// index + 1, which never changes): an account opened with a balance, a
+    /// payment between two accounts. Policies' changes are in Currency.
+    event AccountOpened(uint256 indexed account, string id, uint256 balance);
+    event Payment(uint256 indexed from, uint256 indexed to, uint256 amount);
 
     address private immutable community = msg.sender;
     address private membership; // set once, by the community, when it creates it
@@ -37,7 +36,6 @@ abstract contract CurrencyAccounts {
 
     Account[] internal accounts;
     mapping(string => uint256) internal accountIndex; // the account's index + 1
-    mapping(string => Contribution[]) private contributions; // fund account id -> payments into it
 
     constructor(uint256 initialBalance_) {
         initialBalance = initialBalance_;
@@ -88,27 +86,24 @@ abstract contract CurrencyAccounts {
         require(amount > 0, "the amount must be positive");
         uint256 toIndex = accountIndex[to];
         require(toIndex != 0, "no such account");
-        Account storage from = accounts[accountIndex[personalId(agent)] - 1];
+        uint256 fromIndex = accountIndex[personalId(agent)];
+        Account storage from = accounts[fromIndex - 1];
         require(from.balance >= amount, "not enough balance");
         from.balance -= amount;
         Account storage recipient = accounts[toIndex - 1];
         recipient.balance += amount;
-        if (recipient.kind == AccountKind.Fund) contributions[to].push(Contribution(agent, amount, uint64(block.timestamp)));
+        emit Payment(fromIndex, toIndex, amount);
     }
 
     function getAccounts() external view returns (Account[] memory) {
         return accounts;
     }
 
-    /// The payments into a fund's account.
-    function getContributions(string calldata fundId) external view returns (Contribution[] memory) {
-        return contributions[fundId];
-    }
-
     function addAccount(string memory id, AccountKind kind, string memory name, address owner, uint256 balance) private {
         require(accountIndex[id] == 0, "the account already exists");
         accounts.push(Account(id, kind, name, owner, balance));
         accountIndex[id] = accounts.length;
+        emit AccountOpened(accounts.length, id, balance);
     }
 
     /// A personal account's id: its member's address, in lowercase hex.

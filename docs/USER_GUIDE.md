@@ -434,7 +434,7 @@ Policies apply day by day, and the community calculates everyone's balances up t
 <tr>
 <td width="240" valign="top">
 
-<img src="screenshots/wallet-tab.png" width="220" alt="The Wallet tab, showing when balances were calculated up to, the My Account balance with a Send button, and My Commitments">
+<img src="screenshots/wallet-tab.png" width="220" alt="The Wallet tab, showing when balances were calculated up to, the My Account balance with a Send button, the History of the account, and My Commitments">
 
 </td>
 <td valign="top">
@@ -442,6 +442,7 @@ Policies apply day by day, and the community calculates everyone's balances up t
 The **Wallet** tab is where you handle your own money:
 
 - **My Account** shows your personal balance and a **Send** button for paying anyone — another member, or a fund — instantly.
+- **History** lists every change to your balance, newest first, with the balance after each: your starting balance, payments you sent and received, and what each policy added or took. A policy's row covers the days the balances were calculated for together, such as "Demurrage · Dec 3 – Dec 9". Filter it to **Payments** or **Policies**.
 - **My Commitments** lists the payments you've committed to from your own account, at a rate you set yourself, with a button to create a new one.
 
 </td>

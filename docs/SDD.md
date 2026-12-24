@@ -209,7 +209,7 @@ A contract's TypeScript wrapper lives with what uses it: the contracts the app s
   - `joinCommunityContract` (the ibc join, with `contractName: 'Community'`) and `joinCommunity` (the contract's `join()`, becoming a member).
   - Members and collaborations: `getProperties`, `getMembers`, `deployCollaboration`, `listCollaboration`, `getCollaborations`.
   - Web of trust: `getNominations`, `approveAgent`, `disapproveAgent`.
-  - Currency: `getAccounts`, `pay`, `createFundAccount`, `getContributions`, `getCurrency`, `updateBalances`, `getPolicies`, `createPolicy`, `setPolicyPreference`, `setCommitmentRate`, `setPolicyDetails`, `deletePolicy`. Also `toUnits`/`fromUnits` (the contract counts millionths).
+  - Currency: `getAccounts`, `pay`, `createFundAccount`, `getContributions` and `getAccountHistory` (from the currency's events, `get_logs`), `getCurrency`, `updateBalances`, `getPolicies`, `createPolicy`, `setPolicyPreference`, `setCommitmentRate`, `setPolicyDetails`, `deletePolicy`. Also `toUnits`/`fromUnits` (the contract counts millionths).
 - **`flows.ts`:** `getFlows`, `getCollaborationInfo`, `joinCollaboration`, `deployFlow`, `addFlow`, `removeFlow`, `restoreFlow`, `joinFlow`.
 
 ### 5.3 Flow API modules
@@ -245,7 +245,7 @@ A community is one ibc **agreement**: one deploy, one join, one approval, one gr
 - **`Community.sol`**, the root: the community's properties (`getProperties()`), the ibc join hooks (`approve_partner`, `approve_guest`: anyone may join the agreement, and then asks to become a member), and `getParts()`, the parts' addresses. Its constructor creates the parts, connects them, and makes its deployer the first member.
 - **`Membership.sol`**: the members, and the web of trust (nominations, vouchers, approvals, the drawing and rewiring of the graph). In an open community, `join` makes a member at once. Admitting a member opens their personal account in `Currency`.
 - **`Collaborations.sol`**: the collaborations list; members only (it asks `Membership.isMember`).
-- **`Currency.sol`**: accounts, payments and fund contributions, policies and preferences, and the settlement of balances. Its members are the owners of the personal accounts (each member has one, and only `Membership` opens them), so it checks membership, and takes the median of the members' preferences, without asking `Membership`. It is one contract written in three files, each layer inheriting the one before: `CurrencyAccounts` (accounts, payments, funds), `CurrencyPolicies` (policies and preferences), and `Currency` (the settlement, which applies the policies to the accounts). The two lower layers are abstract: only `Currency` is created, with one storage and no calls between the layers. A layer that needs the settlement calls a function `Currency` implements (`bringUpToDate` for the `upToDate` modifier, `currentTick`).
+- **`Currency.sol`**: accounts and payments, policies and preferences, and the settlement of balances. It keeps no history: it emits events (`AccountOpened`, `Payment`, and `PolicyApplied`, one per policy and account each settlement), naming accounts by their number (index + 1), and the app reads an account's history and a fund's contributions from them with `get_logs`. Its members are the owners of the personal accounts (each member has one, and only `Membership` opens them), so it checks membership, and takes the median of the members' preferences, without asking `Membership`. It is one contract written in three files, each layer inheriting the one before: `CurrencyAccounts` (accounts, payments, funds), `CurrencyPolicies` (policies and preferences), and `Currency` (the settlement, which applies the policies to the accounts). The two lower layers are abstract: only `Currency` is created, with one storage and no calls between the layers. A layer that needs the settlement calls a function `Currency` implements (`bringUpToDate` for the `upToDate` modifier, `currentTick`).
 
 Each part keeps its own storage and checks who may call it. The calls among them are few and fixed at creation: the root adds the founder (`Membership.addFounder`) and tells `Currency` which `Membership` opens accounts (`setMembership`, once).
 
@@ -258,7 +258,7 @@ A function's signature means one function in the whole source (the node refuses 
 | `Community` (the root) | `getProperties()`, `getParts()` |
 | `Membership` | `join(node, profile)`, `approve(other)`, `disapprove(other)`, `isMember(agent)`, `getMembers()`, `getNominations()` |
 | `Collaborations` | `addCollaboration(id, kind, title, description, detail, node)`, `getCollaborations()` |
-| `Currency` | Accounts: `getAccounts()`, `createFundAccount(id, name, owner)`, `getContributions(fundId)`, `pay(to, amount)`. Policies: `createPolicy(…)`, `setPolicyPreference(policyId, value)`, `setCommitmentRate(policyId, value)`, `setPolicyDetails(policyId, name, description)`, `deletePolicy(policyId)`, `getPolicies()`. Settlement: `getCurrency()`, `updateBalances()` |
+| `Currency` | Accounts: `getAccounts()`, `createFundAccount(id, name, owner)`, `pay(to, amount)`. Policies: `createPolicy(…)`, `setPolicyPreference(policyId, value)`, `setCommitmentRate(policyId, value)`, `setPolicyDetails(policyId, name, description)`, `deletePolicy(policyId)`, `getPolicies()`. Settlement: `getCurrency()`, `updateBalances()` |
 
 The root's constructor takes `name, description, node, profile, initialBalance, starterPolicies, openJoin`.
 
@@ -381,7 +381,7 @@ Two hooks give every flow what flows share:
 
 ### 7.6 Funding and the community fund
 
-A Funding flow holds the fund's description, goal and budget allocation. The money is in the community: the flow creates a **fund account** in the community whose id is the flow's contract id (`createFundAccount`). Contributions are community payments into it (`pay`), recorded by the community (`getContributions`).
+A Funding flow holds the fund's description, goal and budget allocation. The money is in the community: the flow creates a **fund account** in the community whose id is the flow's contract id (`createFundAccount`). Contributions are community payments into it (`pay`): its `Payment` events.
 
 ---
 

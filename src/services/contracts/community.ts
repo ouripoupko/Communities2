@@ -1,5 +1,5 @@
-import { joinAndWait, readSilently, writeSilently, write, deploy } from '../ibc';
-import type { CallOptions, JoinOutcome } from '../ibc';
+import { joinAndWait, readSilently, writeSilently, write, deploy, logsSilently, topic } from '../ibc';
+import type { CallOptions, JoinOutcome, LogEntry, LogFilter } from '../ibc';
 import { COMMUNITY_CONTRACT, communitySource, sourceOf } from './sources';
 
 /**
@@ -278,15 +278,27 @@ export async function createFundAccount(contractId: string, id: string, name: st
 
 /** A payment into a fund's account. */
 export interface FundContribution {
-  from: string;
+  key: string; // unique, and in order (see HistoryEntry)
+  from: string; // the member who paid
   amount: number;
   time: number; // unix ms
 }
 
-/** The payments into a fund's account, as the community records them. */
-export async function getContributions(contractId: string, fundId: string): Promise<FundContribution[]> {
-  const result = await readSilently(contractId, 'getContributions', { fundId }, await at(contractId, 'currency')) as { from: string; amount: string; time: string }[];
-  return result.map((c) => ({ from: c.from, amount: fromUnits(c.amount), time: Number(c.time) * 1000 }));
+/**
+ * The payments into a fund's account, oldest first: the community's Payment
+ * events to it. accounts is the community's (getAccounts), to know the fund's
+ * number and who paid.
+ */
+export async function getContributions(contractId: string, fundId: string, accounts: Account[]): Promise<FundContribution[]> {
+  const number = accounts.findIndex((a) => a.id === fundId) + 1;
+  if (number === 0) return [];
+  const { at: currency } = await at(contractId, 'currency');
+  const { logs } = await readAll(contractId, { address: currency, event: 'Payment', topics: [null, null, topic(number)] });
+  return logs.map((log) => {
+    const args = log.args as Record<string, string>;
+    // Payments are from personal accounts, whose owners are the members who paid.
+    return { key: keyOf(log), from: accounts[Number(args.from) - 1]?.owner ?? log.agent, amount: fromUnits(args.amount), time: timeOf(log) };
+  });
 }
 
 /** Where the balances stand: calculated up to settledTick, while the current tick is currentTick. */
@@ -318,6 +330,100 @@ export async function getCurrency(contractId: string): Promise<CurrencyState> {
 /** Applies the policies to the days not calculated yet (a year of them at most). */
 export async function updateBalances(contractId: string): Promise<void> {
   await write(contractId, 'updateBalances', {}, await at(contractId, 'currency'));
+}
+
+// HISTORY: an account's balance changes, from the currency's events (logs).
+// The events name an account by its number: its position in getAccounts()
+// plus 1, which never changes.
+
+/**
+ * A change to an account's balance: its opening with a starting balance, a
+ * payment in or out (with the other account's number), or what a policy did
+ * over the days firstTick to lastTick, settled together.
+ */
+export interface HistoryEntry {
+  key: string; // the transaction's ledger index and the log's position: unique, and in order
+  kind: 'opened' | 'in' | 'out' | 'policy';
+  amount: number; // signed units
+  time: number; // unix ms: the transaction's consensus time
+  account?: number; // a payment's other account
+  policyId?: string;
+  firstTick?: number;
+  lastTick?: number;
+}
+
+/** Where to read on from: a cursor for each of the two filters (mine, and payments in). */
+export interface HistoryCursors {
+  mine: number;
+  received: number;
+}
+
+export interface HistoryPage {
+  entries: HistoryEntry[];
+  cursors: HistoryCursors;
+}
+
+const keyOf = (log: LogEntry) => `${String(log.index).padStart(12, '0')}:${String(log.position).padStart(4, '0')}`;
+
+/** A log's consensus time (YYYYMMDDHHMMSSffffff, UTC) as unix ms. */
+function timeOf(log: LogEntry): number {
+  const t = log.timestamp;
+  return Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10), +t.slice(10, 12), +t.slice(12, 14), +t.slice(14, 17));
+}
+
+function entryOf(log: LogEntry, account: number): HistoryEntry | null {
+  const args = (log.args ?? {}) as Record<string, string>;
+  const base = { key: keyOf(log), time: timeOf(log) };
+  switch (log.event) {
+    case 'AccountOpened':
+      return { ...base, kind: 'opened', amount: fromUnits(args.balance) };
+    case 'Payment': {
+      const out = Number(args.from) === account;
+      const sign = Number(args.from) === Number(args.to) ? 0 : out ? -1 : 1; // to oneself: no change
+      return { ...base, kind: out ? 'out' : 'in', amount: sign * fromUnits(args.amount), account: Number(out ? args.to : args.from) };
+    }
+    case 'PolicyApplied':
+      return {
+        ...base, kind: 'policy', amount: fromUnits(args.change), policyId: args.policy,
+        firstTick: Number(args.firstTick), lastTick: Number(args.lastTick),
+      };
+    default:
+      return null;
+  }
+}
+
+/** Every log a filter matches from a ledger index on, and where to read on from. */
+async function readAll(contractId: string, filter: LogFilter): Promise<{ logs: LogEntry[]; next: number }> {
+  const logs: LogEntry[] = [];
+  let page = await logsSilently(contractId, { ...filter, limit: 1000 });
+  logs.push(...page.logs);
+  while (page.more) {
+    page = await logsSilently(contractId, { ...filter, limit: 1000, from: page.next });
+    logs.push(...page.logs);
+  }
+  return { logs, next: page.next };
+}
+
+/**
+ * The changes to an account's balance (by its number), oldest first: all of
+ * them, or with cursors, those after the last read.
+ */
+export async function getAccountHistory(contractId: string, account: number, cursors?: HistoryCursors): Promise<HistoryPage> {
+  const { at: currency } = await at(contractId, 'currency');
+  const me = topic(account);
+  const [mine, received] = await Promise.all([
+    // Opened, policies, and payments out: the account is the first indexed argument.
+    readAll(contractId, { address: currency, topics: [null, me], from: cursors?.mine ?? 1 }),
+    readAll(contractId, { address: currency, event: 'Payment', topics: [null, null, me], from: cursors?.received ?? 1 }),
+  ]);
+  const byKey = new Map<string, HistoryEntry>(); // a payment to oneself matches both filters
+  for (const log of [...mine.logs, ...received.logs]) {
+    const entry = entryOf(log, account);
+    if (entry) byKey.set(entry.key, entry);
+  }
+  const entries = [...byKey.values()]
+    .sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
+  return { entries, cursors: { mine: mine.next, received: received.next } };
 }
 
 export type PolicySideKind = 'void' | 'account' | 'everyPersonal' | 'everyAccount';
